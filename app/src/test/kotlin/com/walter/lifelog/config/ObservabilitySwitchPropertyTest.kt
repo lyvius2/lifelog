@@ -68,8 +68,8 @@ class ObservabilitySwitchPropertyTest {
     fun environmentVariableNames_enableBothSwitches() {
         // given
         val environment = environmentWith(
-            "LIFELOG_OBSERVABILITY_LOKI_ENABLED" to "true",
-            "LIFELOG_OBSERVABILITY_TRACING_ENABLED" to "true",
+            "OBSERVABILITY_LOKI_ENABLED" to "true",
+            "OBSERVABILITY_TRACING_ENABLED" to "true",
         )
 
         // when
@@ -111,8 +111,8 @@ class ObservabilitySwitchPropertyTest {
         environment.getProperty(name, Boolean::class.javaObjectType)
 
     companion object {
-        private const val LOKI_ENABLED = "lifelog.observability.loki.enabled"
-        private const val TRACING_ENABLED = "lifelog.observability.tracing.enabled"
+        private const val LOKI_ENABLED = "observability.loki.enabled"
+        private const val TRACING_ENABLED = "observability.tracing.enabled"
         private const val TRACING_EXPORT_ENABLED = "management.tracing.export.enabled"
     }
 }

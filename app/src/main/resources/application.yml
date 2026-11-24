@@ -69,20 +69,19 @@ management:
         enabled: true
   tracing:
     export:
-      enabled: ${lifelog.observability.tracing.enabled:false}
+      enabled: ${observability.tracing.enabled:false}
   otlp:
     metrics:
       export:
         enabled: false
 
 # 관측 데이터 전송 스위치. 둘 다 기본값은 꺼짐이고, 수집기를 띄운 환경에서만 켭니다.
-# 환경변수로는 LIFELOG_OBSERVABILITY_LOKI_ENABLED / LIFELOG_OBSERVABILITY_TRACING_ENABLED.
-lifelog:
-  observability:
-    loki:
-      enabled: false
-    tracing:
-      enabled: false
+# 환경변수로는 OBSERVABILITY_LOKI_ENABLED / OBSERVABILITY_TRACING_ENABLED.
+observability:
+  loki:
+    enabled: false
+  tracing:
+    enabled: false
 
 springdoc:
   api-docs:

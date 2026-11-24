@@ -22,10 +22,10 @@ import java.net.URI
 class ObservabilityHostEnvironmentPostProcessor : EnvironmentPostProcessor {
 
     companion object {
-        const val HOST_PROPERTY = "lifelog.observability.host"
+        const val HOST_PROPERTY = "observability.host"
         const val LOKI_URL_PROPERTY = "LOKI_URL"
-        const val LOKI_ENABLED_PROPERTY = "lifelog.observability.loki.enabled"
-        const val LOKI_APPENDER_REF_PROPERTY = "lifelog.observability.loki.appender-ref"
+        const val LOKI_ENABLED_PROPERTY = "observability.loki.enabled"
+        const val LOKI_APPENDER_REF_PROPERTY = "observability.loki.appender-ref"
         const val DEFAULT_HOST = "localhost"
         const val LOKI_APPENDER = "LOKI"
         const val NOP_APPENDER = "NOP"

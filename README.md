@@ -974,8 +974,8 @@ docker compose up -d
 
 | 대상 | 속성 | 환경변수 | 기본값 |
 |---|---|---|---|
-| 로그 (Loki) | `lifelog.observability.loki.enabled` | `LIFELOG_OBSERVABILITY_LOKI_ENABLED` | `false` |
-| trace (OTLP) | `lifelog.observability.tracing.enabled` | `LIFELOG_OBSERVABILITY_TRACING_ENABLED` | `false` |
+| 로그 (Loki) | `observability.loki.enabled` | `OBSERVABILITY_LOKI_ENABLED` | `false` |
+| trace (OTLP) | `observability.tracing.enabled` | `OBSERVABILITY_TRACING_ENABLED` | `false` |
 
 껐을 때 무엇이 일어나지 않는가:
 
@@ -991,7 +991,7 @@ logback 의 조건부 설정(`<if>`)은 Janino 를 요구하고, Janino 는 런�
 
 ```xml
 <springProperty scope="context" name="LOKI_APPENDER_REF"
-                source="lifelog.observability.loki.appender-ref" defaultValue="NOP"/>
+                source="observability.loki.appender-ref" defaultValue="NOP"/>
 ...
 <appender-ref ref="${LOKI_APPENDER_REF}"/>
 ```
@@ -1016,7 +1016,7 @@ LOKI_URL=http://observe.example:3100/loki/api/v1/push
   -> trace 는 http://observe.example:4318/v1/traces
 ```
 
-`ObservabilityHostEnvironmentPostProcessor` 가 `lifelog.observability.host` 속성을
+`ObservabilityHostEnvironmentPostProcessor` 가 `observability.host` 속성을
 채우고, `application-live.yml` 의 엔드포인트가 이를 참조합니다. `LOKI_URL` 이 없으면
 `localhost` 입니다. 주소를 통째로 다르게 주려면
 `MANAGEMENT_OPENTELEMETRY_TRACING_EXPORT_OTLP_ENDPOINT` 를 지정하면 됩니다

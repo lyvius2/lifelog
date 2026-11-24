@@ -69,7 +69,7 @@ management:
         otlp:
           # 호스트는 ObservabilityHostEnvironmentPostProcessor 가 LOKI_URL 에서 뽑습니다.
           # 통째로 다르게 주려면 MANAGEMENT_OPENTELEMETRY_TRACING_EXPORT_OTLP_ENDPOINT.
-          endpoint: http://${lifelog.observability.host}:4318/v1/traces
+          endpoint: http://${observability.host}:4318/v1/traces
 
 websocket:
   allowed-origins:

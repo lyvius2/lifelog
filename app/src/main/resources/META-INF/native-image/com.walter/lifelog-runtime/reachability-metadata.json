@@ -619,6 +619,15 @@
       "type": "ch.qos.logback.core.filter.Filter"
     },
     {
+      "type": "ch.qos.logback.core.helpers.NOPAppender",
+      "methods": [
+        {
+          "name": "<init>",
+          "parameterTypes": []
+        }
+      ]
+    },
+    {
       "type": "ch.qos.logback.core.pattern.PatternLayoutBase",
       "methods": [
         {

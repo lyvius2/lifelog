@@ -61,8 +61,6 @@ spring:
 
 management:
   tracing:
-    export:
-      enabled: true
     sampling:
       probability: 1.0
   opentelemetry:

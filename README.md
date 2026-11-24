@@ -262,7 +262,7 @@ lifelog/
 | **Scheduling** | Spring `@Scheduled` (`@EnableScheduling`, 조회수 동기화 cron) |
 | **AI / LLM** | Spring AI 2.0.0-M3 (`spring-ai-openai`, `spring-ai-starter-model-openai`), OpenAI Chat Completions API (`ChatClient`, `OpenAiChatModel`) |
 | **Observability** | Micrometer Prometheus (메트릭), Loki4j (로그 수집), OpenTelemetry (분산 트레이싱) |
-| **Logging** | Logback (프로파일별 전략: 콘솔/파일/Loki, 에러 로그 분리, 30일 보관) |
+| **Logging** | Logback (프로파일별 전략: 콘솔/파일/Loki(선택), 에러 로그 분리, 30일 보관) |
 | **Monitoring** | Spring Boot Actuator (health, info, prometheus, metrics) |
 | **Native Image** | GraalVM Native Image (`native-image-community:25`, AOT `live` 고정, 기동 0.672초) |
 | **Container** | Docker — JVM 이미지(`alpine` + jlink 커스텀 런타임, 446MB) / 네이티브 이미지(`debian:13-slim`, 716MB) |
@@ -452,7 +452,7 @@ lifelog/
 │   └── src/main/resources/
 │       ├── application.yml            #   기본(H2+MongoDB+EmbeddedRedis) 프로필 설정
 │       ├── application-live.yml       #   운영(MySQL+MongoDB+Valkey) 프로필 설정
-│       └── logback-spring.xml         #   프로파일별 로깅 (콘솔/파일/Loki)
+│       └── logback-spring.xml         #   프로파일별 로깅 (콘솔/파일/Loki, Loki 는 선택)
 │
 ├── web/                               # [Web Presentation Module]
 │   └── src/main/java/
@@ -905,7 +905,7 @@ sre-containers/                        # SRE 모니터링 스택 (Docker Compose
 - **접속 정보 분리**: application-live.yml 에는 비밀값을 두지 않고 환경변수 자리(`${MYSQL_HOST}` 등)만 둡니다
 - **AOP 이벤트 발행**: `@AfterReturning` AOP로 게시글 저장 완료 후 `PostUpdatedEvent` 를 자동 발행. 비즈니스 로직과 이벤트 발행 로직의 관심사를 분리
 - **지연 쓰기(Write-behind) 조회수**: 조회 요청은 Redis `INCR` 만 수행하고, `@Scheduled` 스케줄러가 10분마다 jOOQ 로 MySQL `posts.view_count` 에 일괄 반영. 조회 트래픽이 RDB 쓰기로 직결되지 않습니다
-- **프로파일별 로깅**: default/dev는 콘솔만, live는 콘솔+파일(30일 rotate)+에러 파일+Loki 연동
+- **프로파일별 로깅**: default/dev는 콘솔만, live는 콘솔+파일(30일 rotate)+에러 파일 (+Loki, 기본 꺼짐)
 - **Cookie 기반 좋아요**: 비로그인 사용자의 중복 좋아요를 Cookie(`photoSeq:timestamp` 형식, `|` 구분자)로 방지. 24시간 쿨다운, RFC 6265 호환, 클라이언트/서버 이중 검증
 - **글로벌 에러 핸들링**: API 예외는 `GlobalExceptionHandler`(`@RestControllerAdvice`)가 `Rest<T>` 형식으로 일관된 응답 반환. 404는 `CustomErrorController`(`@ControllerAdvice`)가 API/페이지 경로를 분리 처리
 - **모바일/태블릿 라이트박스 최적화**: 세로로 긴 사진이 모바일·태블릿에서 전체 표시되도록 viewport 기반 반응형 처리
@@ -965,6 +965,40 @@ docker compose up -d
 
 > `host.docker.internal`을 통해 Docker 컨테이너에서 호스트의 애플리케이션(`:8080`)에 접근합니다.
 > Grafana는 Anonymous 접근이 허용되어 있어 별도 로그인 없이 대시보드를 조회할 수 있습니다.
+
+#### 전송 켜고 끄기 (기본값 꺼짐)
+
+로그(Loki)와 trace(OTLP) 전송은 **둘 다 기본값이 꺼짐**입니다. 수집기를 띄우지 않은
+환경에서 켜 두면 전송 실패와 연결 확인 로그가 계속 쌓이므로, 쓰는 환경에서만 켭니다.
+기동 시점에 결정되며 런타임으로는 바꿀 수 없습니다.
+
+| 대상 | 속성 | 환경변수 | 기본값 |
+|---|---|---|---|
+| 로그 (Loki) | `lifelog.observability.loki.enabled` | `LIFELOG_OBSERVABILITY_LOKI_ENABLED` | `false` |
+| trace (OTLP) | `lifelog.observability.tracing.enabled` | `LIFELOG_OBSERVABILITY_TRACING_ENABLED` | `false` |
+
+껐을 때 무엇이 일어나지 않는가:
+
+- **trace** — `management.tracing.export.enabled` 가 위 속성을 그대로 받습니다.
+  꺼지면 자동 구성이 OTLP exporter 를 만들지 않으므로 span 을 내보낼 대상이 없습니다.
+- **로그** — root logger 가 `LOKI` 대신 `NOP` appender 를 참조합니다. 콘솔과 파일
+  출력은 그대로입니다.
+
+logback 의 조건부 설정(`<if>`)은 Janino 를 요구하고, Janino 는 런타임 바이트코드
+생성에 의존해 네이티브 이미지에서 쓸 수 없습니다. 그래서 조건문을 쓰지 않고
+`ObservabilityHostEnvironmentPostProcessor` 가 속성을 appender 이름
+(`LOKI` / `NOP`)으로 바꿔 주고, `logback-spring.xml` 이 그 이름을 참조합니다.
+
+```xml
+<springProperty scope="context" name="LOKI_APPENDER_REF"
+                source="lifelog.observability.loki.appender-ref" defaultValue="NOP"/>
+...
+<appender-ref ref="${LOKI_APPENDER_REF}"/>
+```
+
+> 꺼져 있어도 `LOKI` appender 자체는 logback 설정 단계에서 생성·start 됩니다
+> (Joran 은 참조 여부와 무관하게 정의된 appender 를 start 합니다). 유휴 스레드
+> 두 개를 차지하지만 이벤트가 전달되지 않으므로 인코딩도 전송도 하지 않습니다.
 
 #### Trace 전송 (agent 없이)
 
@@ -1038,7 +1072,7 @@ HTTP 요청 없이 성공으로 응답할 수 있어 수집기가 없는데도 �
 이후 요청을 보내 수집기에서 `received 32280 bytes on /v1/traces` 로 실제 수신을
 확인했으며, 재개 후 실패 로그는 0건입니다.
 
-> `management.tracing.export.enabled: false` (default 프로파일)면 자동 구성이 OTLP
+> `management.tracing.export.enabled: false` (기본값)이면 자동 구성이 OTLP
 > exporter 를 아예 만들지 않으므로 감쌀 대상도 없습니다. 실측으로 확인했습니다 —
 > 4318 접촉 0건.
 

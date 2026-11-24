@@ -87,6 +87,80 @@ class ObservabilityHostEnvironmentPostProcessorTest {
     }
 
     @Test
+    @DisplayName("postProcessEnvironment - Loki 전송 설정이 없으면 root 가 NOP appender 를 본다")
+    fun postProcessEnvironment_lokiEnabledAbsent_refersToNopAppender() {
+        // given
+        val environment = MockEnvironment()
+
+        // when
+        sut.postProcessEnvironment(environment, application)
+
+        // then
+        assertThat(environment.getProperty(ObservabilityHostEnvironmentPostProcessor.LOKI_APPENDER_REF_PROPERTY))
+            .isEqualTo(ObservabilityHostEnvironmentPostProcessor.NOP_APPENDER)
+    }
+
+    @Test
+    @DisplayName("postProcessEnvironment - Loki 전송을 켜면 root 가 LOKI appender 를 본다")
+    fun postProcessEnvironment_lokiEnabled_refersToLokiAppender() {
+        // given
+        val environment = MockEnvironment()
+            .withProperty(ObservabilityHostEnvironmentPostProcessor.LOKI_ENABLED_PROPERTY, "true")
+
+        // when
+        sut.postProcessEnvironment(environment, application)
+
+        // then
+        assertThat(environment.getProperty(ObservabilityHostEnvironmentPostProcessor.LOKI_APPENDER_REF_PROPERTY))
+            .isEqualTo(ObservabilityHostEnvironmentPostProcessor.LOKI_APPENDER)
+    }
+
+    @Test
+    @DisplayName("postProcessEnvironment - 대소문자가 섞인 true 도 켜진 것으로 읽는다")
+    fun postProcessEnvironment_mixedCaseTrue_refersToLokiAppender() {
+        // given
+        val environment = MockEnvironment()
+            .withProperty(ObservabilityHostEnvironmentPostProcessor.LOKI_ENABLED_PROPERTY, "TRUE")
+
+        // when
+        sut.postProcessEnvironment(environment, application)
+
+        // then
+        assertThat(environment.getProperty(ObservabilityHostEnvironmentPostProcessor.LOKI_APPENDER_REF_PROPERTY))
+            .isEqualTo(ObservabilityHostEnvironmentPostProcessor.LOKI_APPENDER)
+    }
+
+    @Test
+    @DisplayName("postProcessEnvironment - Spring 이 참으로 읽는 yes 도 켜진 것으로 본다")
+    fun postProcessEnvironment_relaxedTrueValue_refersToLokiAppender() {
+        // given
+        val environment = MockEnvironment()
+            .withProperty(ObservabilityHostEnvironmentPostProcessor.LOKI_ENABLED_PROPERTY, "yes")
+
+        // when
+        sut.postProcessEnvironment(environment, application)
+
+        // then
+        assertThat(environment.getProperty(ObservabilityHostEnvironmentPostProcessor.LOKI_APPENDER_REF_PROPERTY))
+            .isEqualTo(ObservabilityHostEnvironmentPostProcessor.LOKI_APPENDER)
+    }
+
+    @Test
+    @DisplayName("postProcessEnvironment - boolean 으로 읽을 수 없는 값이면 기동을 막지 않고 전송하지 않는다")
+    fun postProcessEnvironment_unreadableLokiEnabled_refersToNopAppender() {
+        // given
+        val environment = MockEnvironment()
+            .withProperty(ObservabilityHostEnvironmentPostProcessor.LOKI_ENABLED_PROPERTY, "아마도")
+
+        // when
+        sut.postProcessEnvironment(environment, application)
+
+        // then
+        assertThat(environment.getProperty(ObservabilityHostEnvironmentPostProcessor.LOKI_APPENDER_REF_PROPERTY))
+            .isEqualTo(ObservabilityHostEnvironmentPostProcessor.NOP_APPENDER)
+    }
+
+    @Test
     @DisplayName("postProcessEnvironment - 두 번 호출해도 속성을 중복으로 추가하지 않는다")
     fun postProcessEnvironment_calledTwice_doesNotDuplicateSource() {
         // given

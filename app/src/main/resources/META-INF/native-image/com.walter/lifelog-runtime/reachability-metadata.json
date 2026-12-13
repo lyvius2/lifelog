@@ -30299,6 +30299,9 @@
       "glob": "templates/sre.html"
     },
     {
+      "glob": "templates/static-page-auth.html"
+    },
+    {
       "module": "java.xml",
       "glob": "com/sun/org/apache/xerces/internal/impl/xpath/regex/message.properties"
     },

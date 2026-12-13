@@ -1,0 +1,40 @@
+<!DOCTYPE html>
+<html lang="ko" xmlns:th="http://www.thymeleaf.org">
+<!--
+  lifelog.content.require-auth 가 켜져 있을 때 /static/{path} 대신 내려가는 화면입니다.
+  로그인에 성공하면 common-scripts 의 doLogin 이 location.reload() 를 부르므로 같은
+  주소로 돌아오고, 그때는 내용이 내려옵니다.
+-->
+<head>
+    <th:block th:replace="~{fragments/head :: commonHead}"></th:block>
+    <title>로그인이 필요합니다 — Lifelog</title>
+    <link rel="stylesheet" href="/css/lifelog.css" />
+</head>
+<body>
+
+<th:block th:replace="~{fragments/navigation :: nav}"></th:block>
+
+<div style="flex:1">
+    <div class="access-denied-wrap">
+        <div class="access-denied-icon">🔒</div>
+        <div class="access-denied-title">관리자 로그인이 필요합니다.</div>
+        <div class="access-denied-message">
+            이 페이지는 로그인해야 볼 수 있습니다.<br />
+            로그인하면 바로 이어서 보실 수 있습니다.
+        </div>
+        <a href="#" class="access-denied-link"
+           onclick="openLoginModal(); return false;">로그인 창 다시 열기</a>
+    </div>
+</div>
+
+<th:block th:replace="~{fragments/footer :: footer}"></th:block>
+<th:block th:replace="~{fragments/modals :: modals}"></th:block>
+<th:block th:replace="~{fragments/common-scripts :: scripts}"></th:block>
+
+<!-- common-scripts 가 openLoginModal 을 정의한 뒤라야 합니다. -->
+<script th:inline="none">
+    openLoginModal();
+</script>
+
+</body>
+</html>

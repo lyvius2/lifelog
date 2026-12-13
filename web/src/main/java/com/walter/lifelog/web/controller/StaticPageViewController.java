@@ -8,12 +8,13 @@ import jakarta.servlet.http.HttpSession;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.http.CacheControl;
 import org.springframework.http.HttpMethod;
+import org.springframework.http.HttpStatus;
 import org.springframework.http.MediaType;
 import org.springframework.http.ResponseEntity;
 import org.springframework.stereotype.Controller;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PathVariable;
-import org.springframework.web.bind.annotation.ResponseBody;
+import org.springframework.web.servlet.ModelAndView;
 import org.springframework.web.servlet.resource.NoResourceFoundException;
 
 import java.nio.charset.StandardCharsets;
@@ -31,9 +32,16 @@ import java.nio.charset.StandardCharsets;
  *
  * 비공개로 등록한 페이지는 로그인한 관리자에게만 보입니다. 권한이 없을 때 403 을
  * 주면 그 경로에 무언가 있다는 사실이 드러나므로, 없는 경로와 똑같이 404 를 줍니다.
+ *
+ * <p>{@code content.require-auth} 가 켜져 있으면 공개로 등록한 페이지까지
+ * 로그인해야 볼 수 있습니다. 이때는 저장소를 보기 전에 로그인 화면을 내려주므로
+ * 경로가 있는지 없는지조차 드러나지 않습니다.
  */
 @Controller
 public class StaticPageViewController {
+
+    /** 로그인하지 않은 접근에 내려주는 화면. 로그인 모달을 띄웁니다. */
+    private static final String AUTH_REQUIRED_VIEW = "static-page-auth";
 
     private static final String CONTENT_SECURITY_POLICY = String.join(" ",
             "default-src 'self' data: blob:;",
@@ -53,19 +61,30 @@ public class StaticPageViewController {
 
     private final StaticPageService staticPageService;
     private final String jwtSecretKey;
+    private final boolean requireAuth;
 
     public StaticPageViewController(StaticPageService staticPageService,
-                                    @Value("${jwt.secret-key:tempKey}") String jwtSecretKey) {
+                                    @Value("${jwt.secret-key:tempKey}") String jwtSecretKey,
+                                    @Value("${content.require-auth:false}") boolean requireAuth) {
         this.staticPageService = staticPageService;
         this.jwtSecretKey = jwtSecretKey;
+        this.requireAuth = requireAuth;
     }
 
+    /*
+      마크업은 ResponseEntity 로, 로그인 화면은 ModelAndView 로 내려주므로 반환형이
+      하나로 좁혀지지 않습니다. CustomErrorController 도 같은 이유로 Object 입니다.
+    */
     @GetMapping("/static/{path}")
-    @ResponseBody
-    public ResponseEntity<String> serve(@PathVariable("path") String path,
-                                        HttpServletRequest request) throws NoResourceFoundException {
+    public Object serve(@PathVariable("path") String path,
+                        HttpServletRequest request) throws NoResourceFoundException {
+        final boolean admin = isAdmin(request);
+        if (requireAuth && !admin) {
+            return new ModelAndView(AUTH_REQUIRED_VIEW, HttpStatus.UNAUTHORIZED);
+        }
+
         final StaticPageContent content = staticPageService.getContent(path);
-        if (content == null || (!content.isPublic() && !isAdmin(request))) {
+        if (content == null || (!content.isPublic() && !admin)) {
             throw new NoResourceFoundException(HttpMethod.GET, path, "/static/" + path);
         }
         return ResponseEntity.ok()

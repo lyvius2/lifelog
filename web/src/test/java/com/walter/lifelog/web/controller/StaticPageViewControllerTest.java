@@ -11,11 +11,13 @@ import org.springframework.web.servlet.resource.NoResourceFoundException;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.mockito.ArgumentMatchers.anyString;
 import static org.mockito.Mockito.mock;
+import static org.mockito.Mockito.verifyNoInteractions;
 import static org.mockito.Mockito.when;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.content;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.header;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
+import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.view;
 
 @DisplayName("StaticPageViewController 테스트")
 class StaticPageViewControllerTest {
@@ -27,9 +29,14 @@ class StaticPageViewControllerTest {
     private static final StaticPageContent PRIVATE_PAGE = new StaticPageContent(MARKUP, false);
 
     private final StaticPageService staticPageService = mock(StaticPageService.class);
-    private final MockMvc mockMvc = MockMvcBuilders
-            .standaloneSetup(new StaticPageViewController(staticPageService, "test-secret-key"))
-            .build();
+    private final MockMvc mockMvc = mockMvc(false);
+
+    /** require-auth 는 생성자로만 받으므로 테스트마다 컨트롤러를 새로 만듭니다. */
+    private MockMvc mockMvc(boolean requireAuth) {
+        return MockMvcBuilders
+                .standaloneSetup(new StaticPageViewController(staticPageService, "test-secret-key", requireAuth))
+                .build();
+    }
 
     @Test
     @DisplayName("serve - 등록된 경로면 저장된 마크업을 UTF-8 HTML 로 그대로 내려준다")
@@ -138,6 +145,61 @@ class StaticPageViewControllerTest {
         mockMvc.perform(get("/static/open"))
                 .andExpect(status().isOk())
                 .andExpect(content().string(MARKUP));
+    }
+
+    @Test
+    @DisplayName("serve - require-auth 가 켜져 있으면 공개 페이지도 로그인 화면을 내려준다")
+    void serve_requireAuthWithoutLogin_returnsLoginView() throws Exception {
+        // given
+        when(staticPageService.getContent(anyString())).thenReturn(PUBLIC_PAGE);
+
+        // when & then
+        mockMvc(true).perform(get("/static/open"))
+                .andExpect(status().isUnauthorized())
+                .andExpect(view().name("static-page-auth"));
+    }
+
+    /*
+      경로가 있는지 없는지가 드러나면 안 되므로 저장소를 아예 보지 않습니다.
+      있는 경로와 없는 경로가 똑같은 화면을 내려줍니다.
+    */
+    @Test
+    @DisplayName("serve - require-auth 가 켜져 있으면 저장소를 보지 않고 막는다")
+    void serve_requireAuthWithoutLogin_doesNotTouchRepository() throws Exception {
+        // when
+        mockMvc(true).perform(get("/static/anything"))
+                .andExpect(status().isUnauthorized())
+                .andExpect(view().name("static-page-auth"));
+
+        // then
+        verifyNoInteractions(staticPageService);
+    }
+
+    @Test
+    @DisplayName("serve - require-auth 가 켜져 있어도 세션에 userSeq 가 있으면 내용을 내려준다")
+    void serve_requireAuthWithAdminSession_returnsMarkup() throws Exception {
+        // given
+        when(staticPageService.getContent("open")).thenReturn(PUBLIC_PAGE);
+
+        // when & then
+        mockMvc(true).perform(get("/static/open").sessionAttr("userSeq", 1L))
+                .andExpect(status().isOk())
+                .andExpect(content().string(MARKUP));
+    }
+
+    @Test
+    @DisplayName("serve - require-auth 와 로그인이 함께 있어도 없는 경로는 404 다")
+    void serve_requireAuthWithAdminSessionUnknownPath_returnsNotFound() throws Exception {
+        // given
+        when(staticPageService.getContent("missing")).thenReturn(null);
+
+        // when
+        final var result = mockMvc(true).perform(get("/static/missing").sessionAttr("userSeq", 1L))
+                .andExpect(status().isNotFound())
+                .andReturn();
+
+        // then
+        assertThat(result.getResolvedException()).isInstanceOf(NoResourceFoundException.class);
     }
 
     private static String directive(String csp, String name) {

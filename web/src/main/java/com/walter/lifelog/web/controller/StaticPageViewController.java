@@ -30,6 +30,10 @@ import java.nio.charset.StandardCharsets;
  * CDN 으로만 한정합니다. connect-src 에 'self' 를 넣지 않는 것이 핵심입니다 —
  * 넣으면 업로드한 스크립트가 관리자 세션으로 이 사이트의 API 를 부를 수 있습니다.
  *
+ * Google Maps 는 스크립트를 받은 뒤 타일과 로깅을 googleapis 로 직접 호출하므로
+ * script-src 와 connect-src 양쪽에 Google 호스트가 있어야 합니다. 'self' 는 여전히
+ * 넣지 않으므로 올린 스크립트가 이 사이트의 API 를 부를 수 없는 것은 그대로입니다.
+ *
  * 비공개로 등록한 페이지는 로그인한 관리자에게만 보입니다. 권한이 없을 때 403 을
  * 주면 그 경로에 무언가 있다는 사실이 드러나므로, 없는 경로와 똑같이 404 를 줍니다.
  *
@@ -47,13 +51,14 @@ public class StaticPageViewController {
             "default-src 'self' data: blob:;",
             "script-src 'unsafe-inline' 'unsafe-eval' https://cdnjs.cloudflare.com",
             "https://cdn.jsdelivr.net https://unpkg.com https://cdn.tailwindcss.com",
-            "https://code.jquery.com;",
+            "https://code.jquery.com https://maps.googleapis.com https://maps.gstatic.com;",
             "style-src 'unsafe-inline' https://fonts.googleapis.com https://cdnjs.cloudflare.com",
             "https://cdn.jsdelivr.net https://unpkg.com;",
             "font-src data: https://fonts.gstatic.com https://cdnjs.cloudflare.com https://cdn.jsdelivr.net;",
             "img-src 'self' data: blob: https:;",
             "media-src 'self' data: blob: https:;",
-            "connect-src https://cdnjs.cloudflare.com https://cdn.jsdelivr.net https://unpkg.com;",
+            "connect-src https://cdnjs.cloudflare.com https://cdn.jsdelivr.net https://unpkg.com",
+            "https://*.googleapis.com https://*.gstatic.com data: blob:;",
             "frame-ancestors 'self';",
             "base-uri 'none';",
             "form-action 'none';",

@@ -73,6 +73,26 @@ class StaticPageViewControllerTest {
         assertThat(directive(csp, "base-uri")).contains("'none'");
     }
 
+    @Test
+    @DisplayName("serve - Google Maps 가 동작하도록 script-src 와 connect-src 에 Google 호스트를 넣는다")
+    void serve_cspAllowsGoogleMaps() throws Exception {
+        // given
+        when(staticPageService.getContent(anyString())).thenReturn(PUBLIC_PAGE);
+
+        // when
+        final String csp = mockMvc.perform(get("/static/my-page"))
+                .andReturn()
+                .getResponse()
+                .getHeader("Content-Security-Policy");
+
+        // then
+        assertThat(csp).isNotNull();
+        assertThat(directive(csp, "script-src")).contains("https://maps.googleapis.com");
+        assertThat(directive(csp, "connect-src"))
+                .contains("https://*.googleapis.com")
+                .doesNotContain("'self'");
+    }
+
     /*
       실제 앱에서는 CustomErrorController(@ControllerAdvice) 가 이 예외를 받아
       사이트의 not-found 페이지를 렌더링합니다. advice 가 없는 standalone 에서는

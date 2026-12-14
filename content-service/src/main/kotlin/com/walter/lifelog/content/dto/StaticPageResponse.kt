@@ -36,6 +36,9 @@ data class StaticPageResponse(
 
     @Schema(description = "등록 시각")
     val createdAt: LocalDateTime? = null,
+
+    @Schema(description = "마지막 수정 시각. 등록 후 한 번도 고치지 않았으면 등록 시각과 같습니다")
+    val updatedAt: LocalDateTime? = null,
 ) {
     companion object {
         fun of(staticPage: StaticPage) = StaticPageResponse(
@@ -48,6 +51,7 @@ data class StaticPageResponse(
             byteSize = staticPage.byteSize,
             isPublic = staticPage.isPublic,
             createdAt = staticPage.createdAt,
+            updatedAt = staticPage.updatedAt,
         )
 
         const val URL_PREFIX = "/static/"

@@ -214,7 +214,7 @@ lifelog/
 - **카테고리 시스템**: 계층 구조(Self-referencing) 카테고리, 최대 3 depth 트리 조회, 인덱스 페이지 동적 카테고리 렌더링
 - **태그 시스템**: 게시글에 태그를 부여하는 다대다(M:N) 관계, 태그 클릭 시 해당 태그 검색 결과 링크, 검색 결과에서 현재 태그 bold 하이라이팅, jOOQ bulk insert로 태그 일괄 저장
 - **콘텐츠 관리**: MongoDB Document 기반 유연한 콘텐츠 저장 (자기소개, 애차 소개 등)
-- **정적 웹페이지 등록·서비스**: claude.ai 에서 만든 단일 파일 아티팩트를 `/static/{path}` 로 서비스합니다. HTML 파일 업로드와 Web URL 스크랩 두 방식을 지원하고(관리자 메뉴의 모달), 경로를 비워 두면 소문자·숫자 8자로 자동 생성합니다. 이미 쓰이는 경로로 올리면 409 와 함께 기존 페이지 정보를 돌려주고, 모달이 덮어쓸지 물은 뒤 같은 문서를 갈아끼웁니다. 공개 범위는 모달의 체크박스로 고릅니다 — 기본은 전체 공개이고, 체크를 풀면 로그인한 관리자에게만 보입니다(그 외에는 없는 경로와 똑같이 404). `content.require-auth=true` 로 두면 공개로 등록한 페이지까지 전부 로그인해야 보입니다. 마크업은 MongoDB `static-pages` 에 저장하고 Valkey/Redis 로 Cache aside 캐싱(60분 TTL). 스크랩은 HTTP 200·`text/html` 만 받아들이고 내부망 주소를 거부합니다
+- **정적 웹페이지 등록·서비스**: claude.ai 에서 만든 단일 파일 아티팩트를 `/static/{path}` 로 서비스합니다. HTML 파일 업로드·마크업 붙여넣기·Web URL 스크랩 세 방식을 지원하고, 경로를 비워 두면 소문자·숫자 8자로 자동 생성합니다. 이미 쓰이는 경로로 올리면 409 와 함께 기존 페이지 정보를 돌려주고, 모달이 덮어쓸지 물은 뒤 같은 문서를 갈아끼웁니다. 공개 범위는 모달의 체크박스로 고릅니다 — 기본은 전체 공개이고, 체크를 풀면 로그인한 관리자에게만 보입니다(그 외에는 없는 경로와 똑같이 404). `content.require-auth=true` 로 두면 공개로 등록한 페이지까지 전부 로그인해야 보입니다. 관리자 메뉴의 **Static Web**(`/content/static-web`)에서 등록한 페이지를 한 화면으로 모아 보고 마크업과 공개 범위를 고치거나 삭제합니다. 삭제는 논리 삭제라 같은 경로로 다시 등록하면 되살아납니다. 경로는 고칠 수 없습니다 — 경로가 곧 공개 주소라 바꾸면 기존 링크가 끊어집니다. 마크업은 MongoDB `static-pages` 에 저장하고 Valkey/Redis 로 Cache aside 캐싱(60분 TTL). 스크랩은 HTTP 200·`text/html` 만 받아들이고 내부망 주소를 거부합니다
 - **사진 아카이브**: Google Drive 연동 이미지 업로드·서빙, 600px 썸네일 자동 생성, 클라이언트 EXIF 추출(exifr) 및 서버 메타데이터 저장, jOOQ 동적 검색·페이징, 카테고리별 분류, Valkey/Redis 캐시로 Drive API 호출 최소화, 모바일/태블릿 라이트박스 UX 최적화(캡션/태그 상시 표시, 메타정보 토글, 세로 사진 전체 표시)
 - **사진 좋아요(Like) 시스템**: Cookie 기반 중복 방지 좋아요 기능. 24시간 쿨다운, RFC 6265 호환 쿠키 직렬화(`|` 구분자), 클라이언트/서버 이중 검증, 토스트 알림 UX
 - **관리자 사진 삭제**: 로그인한 관리자만 라이트박스 내 🗑️ 버튼으로 사진 삭제 가능. Confirm 팝업 → `DELETE /api/photo/delete` 호출 → `is_active = false` Soft Delete. 삭제 완료 후 DOM 카드 즉시 제거(페이지 리로드 없음), `photos`·`activePhotos` 캐시 전체 무효화
@@ -1767,6 +1767,7 @@ AOT 가 통과하므로 빌드 시 비밀값 주입은 불필요합니다. 접�
 | GET | `/static/{path}` | 등록한 정적 웹페이지 (마크업을 그대로 내려주며 CSP 를 함께 보냅니다). 없는 경로와 비공개 페이지는 안내 페이지를 **404** 로 내려줍니다. `content.require-auth` 가 켜져 있으면 로그인 전에는 **401** 과 로그인 화면입니다 |
 | GET | `/ai-ops`, `/ai-ops/design` | AI Ops 소개 페이지 |
 | GET | `/content/editor` | 콘텐츠 에디터 (**인증 필요**) |
+| GET | `/content/static-web` | 정적 웹페이지 관리 화면 — 목록·등록·수정·삭제 (**인증 필요**) |
 | GET | `/access-denied` | 비인가 접근 안내 페이지 |
 | — | 존재하지 않는 경로 | 404 Not Found 페이지 (5초 후 `/index` 자동 리다이렉트) |
 | GET | `/google-auth` | Google OAuth 2.0 인증 (**인증 필요**) |
@@ -1798,7 +1799,10 @@ AOT 가 통과하므로 빌드 시 비밀값 주입은 불필요합니다. 접�
 | POST | `/api/user/change-password` | 비밀번호 변경 (RSA 암호화 3값, 성공 시 Refresh Token 폐기, **관리자**) |
 | POST | `/api/static-page/upload` | HTML 파일로 정적 웹페이지 등록 (multipart, `overwrite`·`isPublic`, **관리자**) |
 | POST | `/api/static-page/scrape` | Web URL 스크랩으로 정적 웹페이지 등록 (`overwrite`·`isPublic`, **관리자**) |
-| GET | `/api/static-page`        | 정적 웹페이지 목록 조회 (**관리자**) |
+| POST | `/api/static-page/paste` | HTML 마크업을 붙여넣어 정적 웹페이지 등록 (`overwrite`·`isPublic`, **관리자**) |
+| GET | `/api/static-page`        | 정적 웹페이지 목록 조회 — 마크업은 빼고 내려줍니다 (**관리자**) |
+| GET | `/api/static-page/{path}` | 정적 웹페이지 상세 조회 — 마크업 전문 포함 (**관리자**) |
+| PUT | `/api/static-page/{path}` | 정적 웹페이지 수정 — 마크업·공개 범위. `markup` 을 빼면 공개 범위만 바꿉니다 (**관리자**) |
 | DELETE | `/api/static-page/delete` | 정적 웹페이지 삭제 (`is_active = false` Soft Delete, **관리자**) |
 
 ### 공통 응답 형식 (`Rest<T>`)

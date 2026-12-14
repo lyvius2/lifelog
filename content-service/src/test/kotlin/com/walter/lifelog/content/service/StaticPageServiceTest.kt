@@ -349,6 +349,109 @@ class StaticPageServiceTest {
         overwrite = overwrite,
     )
 
+    @Test
+    @DisplayName("getPage - 활성 상태의 경로면 마크업 전문까지 담아 돌려준다")
+    fun getPage_activePath_includesMarkup() {
+        // given
+        val html = "<html><body>상세</body></html>"
+        every { staticPageRepository.findByPathAndIsActiveTrue("my-page") } returns
+            createStaticPage(path = "my-page", html = html)
+
+        // when
+        val result = sut.getPage("my-page")
+
+        // then
+        assertThat(result.markup).isEqualTo(html)
+        assertThat(result.path).isEqualTo("my-page")
+        assertThat(result.url).isEqualTo("/static/my-page")
+    }
+
+    @Test
+    @DisplayName("getPage - 등록되지 않은 경로면 거부한다")
+    fun getPage_unknownPath_throws() {
+        // given
+        every { staticPageRepository.findByPathAndIsActiveTrue("missing") } returns null
+
+        // when & then
+        assertThatThrownBy { sut.getPage("missing") }
+            .isInstanceOf(IllegalArgumentException::class.java)
+            .hasMessageContaining("등록되지 않은 경로")
+    }
+
+    @Test
+    @DisplayName("update - 마크업을 넣으면 본문·크기·제목·수정시각을 함께 갈아끼운다")
+    fun update_withMarkup_replacesBodyAndTitle() {
+        // given
+        val existing = createStaticPage(path = "my-page")
+        val newMarkup = "<html><body>바뀐 내용</body></html>"
+        every { staticPageRepository.findByPathAndIsActiveTrue("my-page") } returns existing
+        val saved = slot<StaticPage>()
+        every { staticPageRepository.save(capture(saved)) } answers { saved.captured }
+
+        // when
+        val result = sut.update("my-page", newMarkup, "새 제목", isPublic = false)
+
+        // then
+        assertThat(saved.captured.html).isEqualTo(newMarkup)
+        assertThat(saved.captured.byteSize).isEqualTo(newMarkup.toByteArray(Charsets.UTF_8).size)
+        assertThat(saved.captured.title).isEqualTo("새 제목")
+        assertThat(saved.captured.isPublic).isFalse()
+        assertThat(saved.captured.updatedAt).isNotNull()
+        assertThat(result.path).isEqualTo("my-page")
+        verify(exactly = 1) { cache.evict("my-page") }
+    }
+
+    @Test
+    @DisplayName("update - 마크업이 null 이면 본문과 제목은 그대로 두고 공개 범위만 바꾼다")
+    fun update_withoutMarkup_keepsBodyAndTitle() {
+        // given
+        val existing = createStaticPage(path = "my-page")
+        every { staticPageRepository.findByPathAndIsActiveTrue("my-page") } returns existing
+        val saved = slot<StaticPage>()
+        every { staticPageRepository.save(capture(saved)) } answers { saved.captured }
+
+        // when
+        sut.update("my-page", markup = null, title = null, isPublic = false)
+
+        // then
+        assertThat(saved.captured.html).isEqualTo(existing.html)
+        assertThat(saved.captured.byteSize).isEqualTo(existing.byteSize)
+        assertThat(saved.captured.title).isEqualTo(existing.title)
+        assertThat(saved.captured.isPublic).isFalse()
+    }
+
+    @Test
+    @DisplayName("update - 경로와 등록 방식은 건드리지 않는다")
+    fun update_keepsPathAndSourceType() {
+        // given
+        val existing = createStaticPage(path = "my-page")
+        every { staticPageRepository.findByPathAndIsActiveTrue("my-page") } returns existing
+        val saved = slot<StaticPage>()
+        every { staticPageRepository.save(capture(saved)) } answers { saved.captured }
+
+        // when
+        sut.update("my-page", "<html><body>새 내용</body></html>", "제목", isPublic = true)
+
+        // then
+        assertThat(saved.captured.path).isEqualTo(existing.path)
+        assertThat(saved.captured.sourceType).isEqualTo(existing.sourceType)
+        assertThat(saved.captured.sourceFileName).isEqualTo(existing.sourceFileName)
+        assertThat(saved.captured.createdAt).isEqualTo(existing.createdAt)
+    }
+
+    @Test
+    @DisplayName("update - 등록되지 않은 경로면 거부하고 저장하지 않는다")
+    fun update_unknownPath_throwsAndDoesNotSave() {
+        // given
+        every { staticPageRepository.findByPathAndIsActiveTrue("missing") } returns null
+
+        // when & then
+        assertThatThrownBy { sut.update("missing", "<html><body>x</body></html>", "제목", true) }
+            .isInstanceOf(IllegalArgumentException::class.java)
+            .hasMessageContaining("등록되지 않은 경로")
+        verify(exactly = 0) { staticPageRepository.save(any()) }
+    }
+
     private fun createStaticPage(
         path: String = "my-page",
         html: String = "<html><body>content</body></html>",

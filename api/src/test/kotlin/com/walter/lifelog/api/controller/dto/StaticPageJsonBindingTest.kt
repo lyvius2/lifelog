@@ -3,6 +3,7 @@ package com.walter.lifelog.api.controller.dto
 import com.walter.lifelog.content.dto.StaticPagePasteRequest
 import com.walter.lifelog.content.dto.StaticPageResponse
 import com.walter.lifelog.content.dto.StaticPageScrapeRequest
+import com.walter.lifelog.content.dto.StaticPageUpdateRequest
 import com.walter.lifelog.content.entity.code.StaticPageSourceType
 import org.assertj.core.api.Assertions.assertThat
 import org.junit.jupiter.api.DisplayName
@@ -80,5 +81,55 @@ class StaticPageJsonBindingTest {
         // then
         assertThat(json).contains("\"isPublic\":false")
         assertThat(json).doesNotContain("\"public\"")
+    }
+
+    @Test
+    @DisplayName("수정 요청의 isPublic=false 가 그대로 바인딩된다")
+    fun updateRequest_isPublicFalse_binds() {
+        // given
+        val json = """{"markup":"<html><body>x</body></html>","isPublic":false}"""
+
+        // when
+        val request = mapper.readValue(json, StaticPageUpdateRequest::class.java)
+
+        // then
+        assertThat(request.isPublic).isFalse()
+        assertThat(request.markup).isEqualTo("<html><body>x</body></html>")
+    }
+
+    @Test
+    @DisplayName("수정 요청에서 markup 을 빼면 null 로 들어와 마크업을 건드리지 않는다")
+    fun updateRequest_markupOmitted_bindsNull() {
+        // given
+        val json = """{"isPublic":true}"""
+
+        // when
+        val request = mapper.readValue(json, StaticPageUpdateRequest::class.java)
+
+        // then
+        assertThat(request.markup).isNull()
+        assertThat(request.isPublic).isTrue()
+    }
+
+    @Test
+    @DisplayName("상세 응답은 isPublic 이름으로 나가고 마크업을 담는다")
+    fun detailResponse_serializesIsPublicAndMarkup() {
+        // given
+        val response = com.walter.lifelog.content.dto.StaticPageDetailResponse(
+            path = "p",
+            url = "/static/p",
+            sourceType = StaticPageSourceType.PASTE,
+            byteSize = 10,
+            isPublic = false,
+            markup = "<html><body>x</body></html>",
+        )
+
+        // when
+        val json = mapper.writeValueAsString(response)
+
+        // then
+        assertThat(json).contains("\"isPublic\":false")
+        assertThat(json).doesNotContain("\"public\":")
+        assertThat(json).contains("markup")
     }
 }

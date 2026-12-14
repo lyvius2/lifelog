@@ -24,6 +24,7 @@ class FilterConfig {
                         "/post/editor/**",
                         "/photos/upload",
                         "/content/editor",
+                        "/content/static-web",
                     ).authenticated()
                     .anyRequest().permitAll()
             }

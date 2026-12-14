@@ -1,0 +1,124 @@
+<!DOCTYPE html>
+<html lang="ko" xmlns:th="http://www.thymeleaf.org">
+<!--
+  등록된 정적 웹페이지를 한 화면에서 목록·신규·수정·삭제합니다.
+
+  신규 등록은 fragments/modals.html 의 #static-web-modal 을 그대로 씁니다
+  (동작은 /js/static-web.js). 이 화면 전용 동작만 /js/static-web-admin.js 에 둡니다.
+
+  FilterConfig 가 /content/static-web 을 authenticated() 로 막으므로 로그인하지
+  않으면 여기까지 오지 못하고 /access-denied 로 넘어갑니다.
+-->
+<head>
+    <th:block th:replace="~{fragments/head :: commonHead}"></th:block>
+    <title>Static Web — Lifelog</title>
+    <link rel="stylesheet" href="/css/lifelog.css" />
+    <link rel="stylesheet" href="/css/static-web-admin.css" />
+</head>
+<body>
+
+<th:block th:replace="~{fragments/navigation :: nav}"></th:block>
+
+<div class="swa-page">
+
+    <div class="swa-head">
+        <div>
+            <h1 class="swa-title">Static Web</h1>
+            <p class="swa-sub">
+                등록된 정적 웹페이지입니다. 경로를 누르면 새 창에서 열립니다.
+            </p>
+        </div>
+        <div class="swa-actions">
+            <button class="swa-btn" onclick="loadStaticWebPages()">새로고침</button>
+            <button class="swa-btn swa-btn-primary" onclick="openStaticWebModal()">새로 등록</button>
+        </div>
+    </div>
+
+    <div class="swa-table-wrap">
+        <table class="swa-table">
+            <thead>
+            <tr>
+                <th>경로</th>
+                <th>등록 방식</th>
+                <th>공개 범위</th>
+                <th class="swa-col-opt">크기</th>
+                <th class="swa-col-opt">등록</th>
+                <th class="swa-col-opt">수정</th>
+                <th></th>
+            </tr>
+            </thead>
+            <tbody id="swa-rows">
+            <tr><td colspan="7"><div class="swa-state">불러오는 중…</div></td></tr>
+            </tbody>
+        </table>
+    </div>
+
+    <div class="swa-notice" id="swa-notice"></div>
+</div>
+
+<!-- ═══ 수정 모달 ═══ -->
+<div class="login-overlay" id="swa-edit-modal">
+    <div class="login-modal swa-edit-modal">
+        <div class="login-header">
+            <div class="login-title">정적 웹페이지 수정</div>
+            <button class="login-close" onclick="closeStaticWebEdit()">✕</button>
+        </div>
+        <div class="login-body">
+            <div class="login-field">
+                <div class="swa-meta" id="swa-edit-meta"></div>
+            </div>
+            <div class="login-field">
+                <label for="swa-edit-markup">HTML 마크업</label>
+                <textarea id="swa-edit-markup" class="login-input login-textarea swa-edit-markup"
+                          spellcheck="false" autocomplete="off"></textarea>
+                <div class="login-hint">
+                    비워 두면 마크업은 그대로 두고 공개 범위만 바꿉니다.
+                </div>
+            </div>
+            <div class="login-field">
+                <label class="login-checkbox">
+                    <input type="checkbox" id="swa-edit-public" />
+                    <span>링크가 있으면 누구나 볼 수 있게</span>
+                </label>
+                <div class="login-hint">체크를 풀면 로그인한 관리자에게만 보입니다</div>
+            </div>
+            <div class="login-error" id="swa-edit-error"></div>
+        </div>
+        <div class="login-footer login-footer-row">
+            <button class="login-btn login-btn-ghost" onclick="closeStaticWebEdit()">취소</button>
+            <button class="login-btn" id="swa-edit-save" onclick="saveStaticWebEdit()">저장</button>
+        </div>
+    </div>
+</div>
+
+<!-- ═══ 삭제 확인 모달 ═══ -->
+<div class="login-overlay" id="swa-delete-modal">
+    <div class="login-modal">
+        <div class="login-header">
+            <div class="login-title">정적 웹페이지 삭제</div>
+            <button class="login-close" onclick="closeStaticWebDelete()">✕</button>
+        </div>
+        <div class="login-body">
+            <div class="login-message">
+                <strong id="swa-delete-path"></strong> 를 삭제합니다.
+                <div class="login-hint" id="swa-delete-info"></div>
+                이 주소는 더 이상 열리지 않습니다. 같은 경로로 다시 등록하면 되살릴 수 있습니다.
+            </div>
+            <div class="login-error" id="swa-delete-error"></div>
+        </div>
+        <div class="login-footer login-footer-row">
+            <button class="login-btn login-btn-ghost" onclick="closeStaticWebDelete()">취소</button>
+            <button class="login-btn" id="swa-delete-confirm" onclick="confirmStaticWebDelete()">삭제</button>
+        </div>
+    </div>
+</div>
+
+<th:block th:replace="~{fragments/footer :: footer}"></th:block>
+<th:block th:replace="~{fragments/modals :: modals}"></th:block>
+<th:block th:replace="~{fragments/common-scripts :: scripts}"></th:block>
+
+<!-- common-scripts 가 static-web.js 를 실은 뒤라야 openStaticWebModal 을 쓸 수 있습니다. -->
+<script src="/js/static-web-admin.js"></script>
+
+</body>
+</html>

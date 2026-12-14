@@ -1,5 +1,6 @@
 package com.walter.lifelog.content.facade
 
+import com.walter.lifelog.content.dto.StaticPageDetailResponse
 import com.walter.lifelog.content.dto.StaticPageResponse
 import com.walter.lifelog.content.entity.code.StaticPageSourceType
 import com.walter.lifelog.content.service.StaticPageService
@@ -79,6 +80,19 @@ class StaticPageFacade(
     }
 
     fun getPages(): List<StaticPageResponse> = staticPageService.getPages()
+
+    fun getPage(path: String): StaticPageDetailResponse = staticPageService.getPage(path)
+
+    /** 마크업을 바꿔 넣을 때만 등록과 같은 검사를 거치고 제목을 다시 뽑습니다. */
+    fun update(path: String, markup: String?, isPublic: Boolean): StaticPageResponse {
+        val validated = markup?.let { htmlMarkupSupporter.validateMarkup(it) }
+        return staticPageService.update(
+            path = path,
+            markup = validated,
+            title = validated?.let { htmlMarkupSupporter.extractTitle(it) },
+            isPublic = isPublic,
+        )
+    }
 
     fun delete(path: String) = staticPageService.delete(path)
 }

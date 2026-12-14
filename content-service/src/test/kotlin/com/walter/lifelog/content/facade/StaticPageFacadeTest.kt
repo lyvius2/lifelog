@@ -64,6 +64,51 @@ class StaticPageFacadeTest {
         }
     }
 
+    @Test
+    @DisplayName("update - 마크업을 넣으면 등록과 같은 검사를 거치고 제목을 다시 뽑아 넘긴다")
+    fun update_withMarkup_validatesAndExtractsTitle() {
+        // given
+        val markup = createMarkup()
+        every { staticPageService.update(any(), any(), any(), any()) } returns createResponse()
+
+        // when
+        sut.update("my-page", markup, isPublic = false)
+
+        // then
+        verify(exactly = 1) {
+            staticPageService.update(
+                path = "my-page",
+                markup = markup,
+                title = "대시보드",
+                isPublic = false,
+            )
+        }
+    }
+
+    @Test
+    @DisplayName("update - 마크업이 null 이면 검사 없이 공개 범위만 넘긴다")
+    fun update_withoutMarkup_passesNullThrough() {
+        // given
+        every { staticPageService.update(any(), any(), any(), any()) } returns createResponse()
+
+        // when
+        sut.update("my-page", markup = null, isPublic = true)
+
+        // then
+        verify(exactly = 1) {
+            staticPageService.update(path = "my-page", markup = null, title = null, isPublic = true)
+        }
+    }
+
+    @Test
+    @DisplayName("update - HTML 문서로 보이지 않는 마크업은 저장까지 가지 않는다")
+    fun update_invalidMarkup_rejectedBeforeService() {
+        // when & then
+        assertThatThrownBy { sut.update("my-page", "그냥 글입니다", isPublic = true) }
+            .isInstanceOf(IllegalArgumentException::class.java)
+        verify(exactly = 0) { staticPageService.update(any(), any(), any(), any()) }
+    }
+
     private fun createMarkup(): String =
         "<!DOCTYPE html><html><head><title>대시보드</title></head><body><p>본문</p></body></html>"
 

@@ -2,9 +2,11 @@ package com.walter.lifelog.api.controller
 
 import com.walter.lifelog.api.annotation.AdminRequired
 import com.walter.lifelog.api.controller.dto.Rest
+import com.walter.lifelog.content.dto.StaticPageDetailResponse
 import com.walter.lifelog.content.dto.StaticPagePasteRequest
 import com.walter.lifelog.content.dto.StaticPageResponse
 import com.walter.lifelog.content.dto.StaticPageScrapeRequest
+import com.walter.lifelog.content.dto.StaticPageUpdateRequest
 import com.walter.lifelog.content.facade.StaticPageFacade
 import io.swagger.v3.oas.annotations.Operation
 import io.swagger.v3.oas.annotations.Parameter
@@ -13,7 +15,9 @@ import io.swagger.v3.oas.annotations.tags.Tag
 import jakarta.servlet.http.HttpServletRequest
 import org.springframework.web.bind.annotation.DeleteMapping
 import org.springframework.web.bind.annotation.GetMapping
+import org.springframework.web.bind.annotation.PathVariable
 import org.springframework.web.bind.annotation.PostMapping
+import org.springframework.web.bind.annotation.PutMapping
 import org.springframework.web.bind.annotation.RequestBody
 import org.springframework.web.bind.annotation.RequestMapping
 import org.springframework.web.bind.annotation.RequestParam
@@ -111,6 +115,37 @@ class StaticPageController(
     )
     fun getPages(): Rest<List<StaticPageResponse>> {
         return Rest.ok(staticPageFacade.getPages())
+    }
+
+    @AdminRequired
+    @GetMapping("/{path}")
+    @Operation(
+        summary = "정적 웹페이지 상세 조회",
+        description = "관리 화면에서 고치려고 한 건을 마크업 전문까지 조회합니다. 목록 응답에는 마크업이 없습니다.",
+        security = [SecurityRequirement(name = "Authorization")],
+    )
+    fun getPage(
+        @Parameter(description = "접속 경로", required = true, example = "my-dashboard")
+        @PathVariable("path") path: String,
+    ): Rest<StaticPageDetailResponse> {
+        return Rest.ok(staticPageFacade.getPage(path))
+    }
+
+    @AdminRequired
+    @PutMapping("/{path}")
+    @Operation(
+        summary = "정적 웹페이지 수정",
+        description = "등록된 페이지의 마크업과 공개 범위를 고칩니다. markup 을 생략하면 공개 범위만 바꿉니다. " +
+            "경로는 바꿀 수 없습니다 — 경로가 곧 공개 주소라 바꾸면 기존 링크가 끊어집니다.",
+        security = [SecurityRequirement(name = "Authorization")],
+    )
+    fun update(
+        @Parameter(description = "접속 경로", required = true, example = "my-dashboard")
+        @PathVariable("path") path: String,
+        @Parameter(description = "수정 요청 데이터", required = true)
+        @RequestBody updateRequest: StaticPageUpdateRequest,
+    ): Rest<StaticPageResponse> {
+        return Rest.ok(staticPageFacade.update(path, updateRequest.markup, updateRequest.isPublic))
     }
 
     @AdminRequired

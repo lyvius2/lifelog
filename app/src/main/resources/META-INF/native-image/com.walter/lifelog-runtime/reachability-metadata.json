@@ -29681,6 +29681,9 @@
       "glob": "static/css/post.css"
     },
     {
+      "glob": "static/css/static-web-admin.css"
+    },
+    {
       "glob": "static/favicon.ico"
     },
     {
@@ -29712,6 +29715,9 @@
     },
     {
       "glob": "static/js/static-web.js"
+    },
+    {
+      "glob": "static/js/static-web-admin.js"
     },
     {
       "glob": "static/not-a-real-page"
@@ -30300,6 +30306,9 @@
     },
     {
       "glob": "templates/static-page-auth.html"
+    },
+    {
+      "glob": "templates/static-web-admin.html"
     },
     {
       "module": "java.xml",

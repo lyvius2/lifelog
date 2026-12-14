@@ -1,0 +1,222 @@
+/* ================================================================
+   static-web-admin.css — 정적 웹페이지 관리 화면
+   ================================================================
+   디자인 토큰은 lifelog.css 의 :root 를 그대로 씁니다.
+   모달과 입력 필드는 login.css 의 .login-* 을 재사용합니다.
+   ================================================================ */
+
+.swa-page {
+    flex: 1;
+    max-width: 1100px;
+    width: 100%;
+    margin: 0 auto;
+    padding: calc(var(--nav-h) + 48px) 20px 80px;
+}
+
+.swa-head {
+    display: flex;
+    align-items: flex-end;
+    justify-content: space-between;
+    gap: 16px;
+    flex-wrap: wrap;
+    margin-bottom: 8px;
+}
+
+.swa-title {
+    font-family: 'EB Garamond', serif;
+    font-size: 2rem;
+    font-weight: 600;
+    color: var(--ink);
+    margin: 0;
+}
+
+.swa-sub {
+    color: var(--muted);
+    font-size: 0.86rem;
+    margin: 6px 0 0;
+}
+
+.swa-actions {
+    display: flex;
+    gap: 8px;
+}
+
+/* ── 버튼 ── */
+.swa-btn {
+    font-family: inherit;
+    font-size: 0.82rem;
+    padding: 8px 16px;
+    border-radius: var(--r-sm);
+    border: 1px solid var(--border);
+    background: transparent;
+    color: var(--ink);
+    cursor: pointer;
+    transition: background 0.15s, border-color 0.15s, color 0.15s;
+    white-space: nowrap;
+}
+
+.swa-btn:hover { background: var(--cream); }
+
+.swa-btn:disabled {
+    opacity: 0.45;
+    cursor: not-allowed;
+}
+
+.swa-btn-primary {
+    background: var(--accent);
+    border-color: var(--accent);
+    color: #fff;
+}
+
+.swa-btn-primary:hover {
+    background: var(--accent2);
+    border-color: var(--accent2);
+}
+
+.swa-btn-danger { color: var(--accent); }
+
+.swa-btn-danger:hover {
+    background: var(--accent);
+    border-color: var(--accent);
+    color: #fff;
+}
+
+.swa-btn-sm {
+    font-size: 0.76rem;
+    padding: 5px 10px;
+}
+
+/* ── 표 ── */
+.swa-table-wrap {
+    margin-top: 28px;
+    border: 1px solid var(--border);
+    border-radius: var(--r-md);
+    overflow-x: auto;
+    background: #fff;
+}
+
+.swa-table {
+    width: 100%;
+    border-collapse: collapse;
+    font-size: 0.85rem;
+}
+
+.swa-table th {
+    text-align: left;
+    font-weight: 500;
+    font-size: 0.74rem;
+    letter-spacing: 0.06em;
+    text-transform: uppercase;
+    color: var(--muted);
+    padding: 12px 14px;
+    border-bottom: 1px solid var(--border);
+    background: var(--cream);
+    white-space: nowrap;
+}
+
+.swa-table td {
+    padding: 13px 14px;
+    border-bottom: 1px solid var(--border);
+    vertical-align: middle;
+}
+
+.swa-table tr:last-child td { border-bottom: none; }
+
+.swa-table tr:hover td { background: rgba(0, 0, 0, 0.015); }
+
+.swa-path {
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 0.82rem;
+    color: var(--accent);
+    text-decoration: none;
+}
+
+.swa-path:hover { text-decoration: underline; }
+
+.swa-page-title {
+    display: block;
+    color: var(--muted);
+    font-size: 0.78rem;
+    margin-top: 3px;
+    max-width: 320px;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+}
+
+.swa-num {
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 0.78rem;
+    color: var(--muted);
+    white-space: nowrap;
+}
+
+.swa-row-actions {
+    display: flex;
+    gap: 6px;
+    justify-content: flex-end;
+}
+
+/* ── 배지 ── */
+.swa-badge {
+    display: inline-block;
+    font-size: 0.7rem;
+    letter-spacing: 0.04em;
+    padding: 3px 8px;
+    border-radius: 999px;
+    border: 1px solid var(--border);
+    color: var(--muted);
+    white-space: nowrap;
+}
+
+.swa-badge-private {
+    border-color: var(--accent);
+    color: var(--accent);
+}
+
+/* ── 상태 표시 ── */
+.swa-state {
+    padding: 40px 20px;
+    text-align: center;
+    color: var(--muted);
+    font-size: 0.86rem;
+}
+
+.swa-state-error { color: var(--accent); }
+
+.swa-notice {
+    margin-top: 16px;
+    font-size: 0.82rem;
+    color: var(--accent);
+    min-height: 1.2em;
+}
+
+/* ── 편집 모달 (login-* 위에 얹는 넓은 변형) ──
+   login.css 의 .login-modal 은 width:380px, textarea.login-textarea 는
+   min-height:120px / max-height:40vh 입니다. 마크업을 편집하려면 더 넓고 높아야 하므로
+   선택자를 같거나 더 구체적으로 적어 확실히 이깁니다. */
+.login-modal.swa-edit-modal {
+    width: calc(100vw - 40px);
+    max-width: 760px;
+}
+
+textarea.swa-edit-markup {
+    min-height: 320px;
+    max-height: 52vh;
+}
+
+.swa-meta {
+    font-size: 0.78rem;
+    color: var(--muted);
+    line-height: 1.7;
+}
+
+.swa-meta strong {
+    color: var(--ink);
+    font-weight: 500;
+}
+
+@media (max-width: 720px) {
+    .swa-page { padding-top: calc(var(--nav-h) + 28px); }
+    .swa-col-opt { display: none; }
+}

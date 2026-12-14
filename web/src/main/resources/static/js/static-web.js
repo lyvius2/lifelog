@@ -196,6 +196,9 @@ function showStaticWebRegistered(page) {
     clearStaticWebInputs();
     document.getElementById('static-web-form-view').style.display = 'none';
     document.getElementById('static-web-done-view').style.display = '';
+
+    /* 관리 화면이 열려 있으면 목록을 다시 읽게 합니다. 다른 페이지에는 없습니다. */
+    if (typeof onStaticWebRegistered === 'function') onStaticWebRegistered(page);
 }
 
 /* 서버도 같은 규칙을 검사합니다. 여기서 먼저 걸러 왕복을 줄입니다. */

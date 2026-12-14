@@ -2,6 +2,7 @@ package com.walter.lifelog.content.service
 
 import com.walter.lifelog.content.config.exception.StaticPagePathConflictException
 import com.walter.lifelog.content.dto.StaticPageContent
+import com.walter.lifelog.content.dto.StaticPageDetailResponse
 import com.walter.lifelog.content.dto.StaticPageResponse
 import com.walter.lifelog.content.entity.StaticPage
 import com.walter.lifelog.content.entity.code.StaticPageSourceType
@@ -117,6 +118,40 @@ class StaticPageService(
 
     fun getPages(): List<StaticPageResponse> =
         staticPageRepository.findAllByIsActiveTrueOrderByCreatedAtDesc().map { StaticPageResponse.of(it) }
+
+    /** 관리 화면이 편집할 한 건. 마크업 전문을 포함하므로 캐시를 거치지 않고 읽습니다. */
+    fun getPage(path: String): StaticPageDetailResponse {
+        val staticPage = staticPageRepository.findByPathAndIsActiveTrue(path)
+        requireNotNull(staticPage) { "등록되지 않은 경로입니다: $path" }
+        return StaticPageDetailResponse.of(staticPage)
+    }
+
+    /**
+     * 이미 등록된 페이지의 마크업과 공개 범위를 고칩니다. 경로는 바꾸지 않습니다.
+     *
+     * [markup] 이 null 이면 마크업은 그대로 두고 공개 범위만 바꿉니다. 바꿔 넣을 때는
+     * 제목도 새 마크업에서 뽑은 값으로 함께 갈아끼웁니다.
+     *
+     * 등록 방식과 원본 주소는 남겨 둡니다 — 어떻게 들어온 문서인지는 기록으로 남기고,
+     * 손을 댔는지는 updatedAt 으로 알 수 있습니다.
+     */
+    fun update(path: String, markup: String?, title: String?, isPublic: Boolean): StaticPageResponse {
+        val existing = staticPageRepository.findByPathAndIsActiveTrue(path)
+        requireNotNull(existing) { "등록되지 않은 경로입니다: $path" }
+
+        val html = markup ?: existing.html
+        val saved = staticPageRepository.save(
+            existing.copy(
+                html = html,
+                byteSize = html.toByteArray(Charsets.UTF_8).size,
+                title = if (markup != null) title else existing.title,
+                isPublic = isPublic,
+                updatedAt = LocalDateTime.now(),
+            ),
+        )
+        evictHtmlCache(path)
+        return StaticPageResponse.of(saved)
+    }
 
     fun delete(path: String) {
         val staticPage = staticPageRepository.findByPathAndIsActiveTrue(path)
